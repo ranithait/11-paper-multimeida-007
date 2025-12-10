@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Multimedia Quiz — Final (Enhanced)</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+/* --- 1. Luminous Background & Core Styling --- */
+:root{
+  --primary-h:210;
+  --primary: hsl(var(--primary-h),88%,58%);
+  --primary-dark: hsl(var(--primary-h),88%,44%);
+  --bg:#07101a;
+  --panel: rgba(255,255,255,0.05);
+  --card: rgba(255,255,255,0.08);
+  --muted: #9fb0d4;
+  --ok: #2ecc71;
+  --err:#ff6b6b;
+  --text:#e8f2ff;
+}
+
+/* page */
+html,body{height:100%; margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Sinhala", Arial;}
+body{
+  background: radial-gradient(circle at top, rgba(var(--primary-h), 88%, 40%, 0.1) 0%, rgba(0,0,0,0) 30%), linear-gradient(180deg,#05060a 0%, #07101a 70%);
+  color:var(--text);
+  padding:28px;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  background-image:
+    linear-gradient(180deg, rgba(6,7,10,0.6), rgba(11,18,32,0.6)),
+    url("data:image/svg+xml;utf8,\
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 800'>\
+      <defs><pattern id='p' width='80' height='80' patternUnits='userSpaceOnUse'>\
+        <g fill='none' stroke='%23ffffff' stroke-opacity='0.03' stroke-width='1'>\
+          <polygon points='40,0 80,20 80,60 40,80 0,60 0,20'/>\
+        </g></pattern></defs><rect width='100%' height='100%' fill='url(%23p)'/></svg>");
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+/* container */
+.container{
+  width: 1000px;
+  max-width: calc(100% - 40px);
+  background: var(--panel);
+  backdrop-filter: blur(5px);
+  border-radius:14px;
+  padding:18px;
+  box-shadow: 0 10px 40px rgba(2,6,20,0.7);
+  border:1px solid rgba(255,255,255,0.06);
+}
+
+/* header */
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+.title{font-size:1.45rem;color:var(--primary);font-weight:900;margin:0;letter-spacing:1px;}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.name-input{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.2);color:var(--text);min-width:150px;box-shadow:inset 0 1px 3px rgba(0,0,0,0.6);}
+
+/* 3d buttons */
+.btn{padding:9px 14px;border-radius:10px;font-weight:800;cursor:pointer;border:none;transition:transform .12s, box-shadow .12s;transform-style:preserve-3d;box-shadow:0 6px 18px rgba(2,8,30,0.45), inset 0 -6px 14px rgba(0,0,0,0.18);}
+.btn:active{transform:translateY(2px);box-shadow:0 4px 10px rgba(2,8,30,0.5), inset 0 -4px 10px rgba(0,0,0,0.22);}
+.btn-primary{background:linear-gradient(180deg,var(--primary),var(--primary-dark));color:white;}
+.btn-accent{background:linear-gradient(180deg,#ffb86b,#f59b21);color:#07101a;}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.12);color:var(--text);box-shadow:0 2px 4px rgba(2,8,30,0.2);}
+.btn-ghost:active{transform:translateY(0);box-shadow:inset 0 2px 4px rgba(2,8,30,0.5);}
+.btn-success{background:linear-gradient(180deg,#43d77b,#2db85b);color:#04120a;}
+.btn-danger{background:linear-gradient(180deg,#ff7b7b,#ff4b4b);color:#230606;}
+
+/* layout */
+.main{display:flex;gap:16px;align-items:flex-start;}
+.panel{background:var(--panel);border-radius:12px;padding:15px;box-sizing:border-box;border:1px solid rgba(255,255,255,0.06);box-shadow:inset 0 0 10px rgba(0,0,0,0.2);}
+.question-area{flex:1; max-height:72vh; overflow-y:auto; padding-right:8px; scroll-behavior: smooth;}
+.sidebar{width:260px;min-width:200px;position:sticky;top:28px;height:max-content;}
+
+/* question card */
+.qrow{border-radius:10px;padding:15px;margin-bottom:14px;background:var(--card);border:1px solid rgba(255,255,255,0.08);box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+.qtitle{font-weight:800;margin:0 0 10px 0;color:var(--text);font-size:1.05rem;}
+.opts{list-style:none;padding:0;margin:0;display:block;}
+.opts li{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;margin-bottom:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);cursor:pointer;transition:background .1s, transform .1s, box-shadow .1s;}
+.opts li:hover{background:rgba(255,255,255,0.1);transform:translateY(-1px);box-shadow:0 6px 20px rgba(2,8,30,0.5);}
+.opts input[type="radio"]{transform:scale(1.05);accent-color:var(--primary);}
+.opts label{flex:1;color:var(--text);font-weight:500;}
+
+/* correct/incorrect styles after answering */
+.choice-correct{background:linear-gradient(90deg, rgba(46,204,113,0.15), rgba(46,204,113,0.05));border-color: rgba(46,204,113,0.3) !important; color:#fff !important;}
+.choice-wrong{background:linear-gradient(90deg, rgba(255,107,107,0.15), rgba(255,107,107,0.05));border-color: rgba(255,107,107,0.3) !important; opacity:0.95;}
+.opts li.choice-correct:hover, .opts li.choice-wrong:hover{transform:none;box-shadow:none;}
+.feedback{margin-top:10px;padding:10px;border-radius:8px;display:none;font-weight:700;font-size:0.95rem;}
+.fb-right{background: rgba(66,235,140,0.1);color:#b7f0cf;border:1px solid rgba(66,235,140,0.2);display:block;}
+.fb-wrong{background: rgba(255,110,110,0.1);color:#ffd6d6;border:1px solid rgba(255,110,110,0.2);display:block;}
+
+/* progress */
+.small{color:var(--muted);font-size:0.95rem;}
+.progress-wrap{margin-top:12px;}
+.progress-bar{height:12px;background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden;}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--primary-dark)); transition:width 0.4s ease-out;}
+
+/* final big score */
+.final-screen{display:none; text-align:center; margin-top:20px; padding:20px; border:1px solid var(--primary); border-radius:12px; background:rgba(0,0,0,0.3);}
+.final-score-big{font-size:3.0rem;font-weight:900;color:var(--primary);margin:6px 0; text-shadow: 0 0 15px rgba(var(--primary-h), 88%, 58%, 0.6);}
+.final-emoji{font-size:3.5rem;margin-top:10px;}
+
+/* 4. Emoji Overlay */
+.emoji-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: -1;
+}
+.emoji {
+    position: absolute;
+    font-size: 30px;
+    opacity: 0;
+    transition: transform 0.1s linear, opacity 0.5s ease-out;
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));
+}
+
+/* responsive */
+@media (max-width:980px){ .container{padding:12px} .sidebar{display:none} .main{flex-direction:column} .header{flex-direction:column; align-items:flex-start;} }
+</style>
+</head>
+<body>
+  <div class="emoji-overlay" id="emoji-overlay"></div>
+  <div class="container" role="application" aria-labelledby="quiz-title">
+    <div class="header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="title" id="quiz-title">Multimedia Quiz — Final</div>
+        <div class="controls">
+          <input id="user-name" class="name-input" placeholder="Name..." title="Your Name" />
+          <button id="reset-btn" class="btn btn-danger" title="Start over">Reset Quiz</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input id="color-slider" type="range" min="0" max="360" value="210" title="Theme color" />
+        <button id="lang-toggle" class="btn btn-accent">සිංහල</button>
+        <button id="print-btn" class="btn btn-ghost">Print</button>
+        <button id="export-btn" class="btn btn-primary">Export PDF</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="panel question-area" id="question-area" aria-live="polite">
+        <div id="loading-message" style="text-align:center; padding:50px; color:var(--muted);">Loading quiz...</div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="small">Progress</div>
+          <div style="font-weight:900;font-size:1.1rem;margin-top:6px;" id="progress-text">0 / 0</div>
+          <div class="progress-wrap" style="margin-top:8px;">
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+          </div>
+
+          <div style="margin-top:14px;"><div class="small">Score</div><div style="font-weight:900;font-size:1.6rem;margin-top:6px;" id="score-text">0 / 0</div></div>
+
+          <div style="margin-top:14px;" class="nav">
+            <button id="prev-btn" class="btn btn-ghost">Prev</button>
+            <button id="next-btn" class="btn btn-ghost">Next</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="final-screen" id="final-screen">
+      <div class="final-score-big" id="final-score-big"></div>
+      <div id="final-msg" class="small"></div>
+      <div class="final-emoji" id="final-emoji"></div>
+    </div>
+  </div>
+
+<script>
+// --- 1. Corrected & Enhanced 100 Placeholder Questions Start ---
+const questions = [
+  { 
+    id:1, 
+    question_en:"Which of the following is NOT a core element of multimedia?", 
+    question_si:"පහත සඳහන් දේවලින් බහුමාධ්‍යයේ මූලික අංගයක් නොවන කුමක්ද?", 
+    options:[ 
+      {text_en:"Text", text_si:"අකුරු (Text)"}, 
+      {text_en:"Graphics", text_si:"චිත්‍රක (Graphics)"}, 
+      {text_en:"Smell", text_si:"සුවඳ"}, /* Corrected Sinhala Terminology */
+      {text_en:"Video", text_si:"වීඩියෝ"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:2, 
+    question_en:"What is the process of combining multiple media formats called?", 
+    question_si:"බහු මාධ්‍ය ආකෘති කිහිපයක් ඒකාබද්ධ කිරීමේ ක්‍රියාවලිය කුමක්ද?", 
+    options:[ 
+      {text_en:"Interactivity", text_si:"අන්තර්ක්‍රියාකාරිත්වය"}, 
+      {text_en:"Integration", text_si:"ඒකාබද්ධ කිරීම (Integration)"}, 
+      {text_en:"Digitization", text_si:"ඩිජිටල්කරණය"}, 
+      {text_en:"Sequencing", text_si:"අනුක්‍රමණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:3, 
+    question_en:"The frame rate for smooth video playback is typically:", 
+    question_si:"සුමට වීඩියෝ නැරඹීම සඳහා සාමාන්‍යයෙන් රාමු අනුපාතය වන්නේ:", 
+    options:[ 
+      {text_en:"10 fps", text_si:"10 fps"}, 
+      {text_en:"15 fps", text_si:"15 fps"}, 
+      {text_en:"24 fps or higher", text_si:"24 fps හෝ ඊට වැඩි"}, 
+      {text_en:"5 fps", text_si:"5 fps"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:4, 
+    question_en:"Which file format is commonly used for compressed audio?", 
+    question_si:"සම්පීඩිත ශ්‍රව්‍ය සඳහා බහුලව භාවිතා වන ගොනු ආකෘතිය කුමක්ද?", 
+    options:[ 
+      {text_en:"JPEG", text_si:"JPEG"}, 
+      {text_en:"MP3", text_si:"MP3"}, 
+      {text_en:"DOCX", text_si:"DOCX"}, 
+      {text_en:"PNG", text_si:"PNG"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:5, 
+    question_en:"Raster images are composed of:", 
+    question_si:"රාස්ටර් රූප සෑදී ඇත්තේ:", 
+    options:[ 
+      {text_en:"Vectors", text_si:"වෙක්ටර්"}, 
+      {text_en:"Pixels", text_si:"පික්සල් (Pixels)"}, 
+      {text_en:"Lines and curves", text_si:"රේඛා සහ වක්‍ර"}, 
+      {text_en:"Objects", text_si:"වස්තූන්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:6, 
+    question_en:"What does MIDI stand for in music technology?", 
+    question_si:"සංගීත තාක්ෂණයේ MIDI යන්නෙහි තේරුම කුමක්ද?", 
+    options:[ 
+      {text_en:"Music Instrument Data Interface", text_si:"Music Instrument Data Interface"}, 
+      {text_en:"Musical Information Digital Instrument", text_si:"Musical Information Digital Instrument"}, 
+      {text_en:"Musical Instrument Digital Interface", text_si:"Musical Instrument Digital Interface"}, 
+      {text_en:"Media Interface for Digital Instruments", text_si:"Media Interface for Digital Instruments"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:7, 
+    question_en:"The ability for a user to control the flow and content of a multimedia presentation is called:", 
+    question_si:"බහුමාධ්‍ය ඉදිරිපත් කිරීමක ප්‍රවාහය සහ අන්තර්ගතය පාලනය කිරීමට පරිශීලකයෙකුට ඇති හැකියාව හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Hypermedia", text_si:"අධිමාධ්‍ය"}, 
+      {text_en:"Linear design", text_si:"රේඛීය නිර්මාණය"}, 
+      {text_en:"Interactivity", text_si:"අන්තර්ක්‍රියාකාරිත්වය (Interactivity)"}, 
+      {text_en:"Streaming", text_si:"ප්‍රවාහනය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:8, 
+    question_en:"Which color model is used for digital screens and monitors?", 
+    question_si:"ඩිජිටල් තිර සහ මොනිටර සඳහා භාවිතා කරන වර්ණ ආකෘතිය කුමක්ද?", 
+    options:[ 
+      {text_en:"CMYK", text_si:"CMYK"}, 
+      {text_en:"RGB", text_si:"RGB"}, 
+      {text_en:"HSL", text_si:"HSL"}, 
+      {text_en:"Grayscale", text_si:"අළු පරිමාණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:9, 
+    question_en:"The process of reducing the size of a file is known as:", 
+    question_si:"ගොනුවක ප්‍රමාණය අඩු කිරීමේ ක්‍රියාවලිය හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Normalization", text_si:"සාමාන්‍යකරණය"}, 
+      {text_en:"Compression", text_si:"සම්පීඩනය (Compression)"}, 
+      {text_en:"Rendering", text_si:"නිරූපණය (Rendering)"}, 
+      {text_en:"Sampling", text_si:"නියැදීම (Sampling)"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:10, 
+    question_en:"A sequence of still images displayed rapidly to create an illusion of motion is:", 
+    question_si:"චලනයේ මායාවක් ඇති කිරීමට වේගයෙන් ප්‍රදර්ශනය කරන නිශ්චල රූප අනුපිළිවෙලක්:", 
+    options:[ 
+      {text_en:"Animation", text_si:"සජීවීකරණය (Animation)"}, 
+      {text_en:"Hypertext", text_si:"අධිපෙළ"}, 
+      {text_en:"Dithering", text_si:"ඩිදරින්"}, 
+      {text_en:"Morphing", text_si:"මෝෆින්"} 
+    ], 
+    correctAnswer:0 
+  },
+  { 
+    id:11, 
+    question_en:"Which type of compression loses some data during the process?", 
+    question_si:"මෙම ක්‍රියාවලියේදී සමහර දත්ත නැති වන සම්පීඩන වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Lossless", text_si:"දත්ත-හානි-රහිත (Lossless)"}, 
+      {text_en:"Lossy", text_si:"දත්ත-හානිකර (Lossy)"}, 
+      {text_en:"Variable", text_si:"විචල්‍ය"}, 
+      {text_en:"Constant", text_si:"ස්ථාවර"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:12, 
+    question_en:"A typical application of multimedia in education is:", 
+    question_si:"අධ්‍යාපනයේ බහුමාධ්‍යයේ සාමාන්‍ය යෙදුමක් වන්නේ:", 
+    options:[ 
+      {text_en:"Word processing", text_si:"පද සැකසීම"}, 
+      {text_en:"E-learning modules", text_si:"ඊ-ඉගෙනුම් මොඩියුල"}, 
+      {text_en:"Data analysis", text_si:"දත්ත විශ්ලේෂණය"}, 
+      {text_en:"Database management", text_si:"දත්ත සමුදා කළමනාකරණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:13, 
+    question_en:"The bandwidth requirement for streaming high-quality video is:", 
+    question_si:"උසස් තත්ත්වයේ වීඩියෝ ප්‍රවාහනය සඳහා අවශ්‍ය කලාප පළල වන්නේ:", 
+    options:[ 
+      {text_en:"Low", text_si:"අඩු"}, 
+      {text_en:"High", text_si:"වැඩි (High)"}, 
+      {text_en:"Zero", text_si:"ශුන්‍ය"}, 
+      {text_en:"Fixed", text_si:"ස්ථාවර"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:14, 
+    question_en:"Which image format supports transparency?", 
+    question_si:"කුමන රූප ආකෘතිය විනිවිදභාවයට (transparency) සහය දක්වයිද?", 
+    options:[ 
+      {text_en:"JPEG", text_si:"JPEG"}, 
+      {text_en:"BMP", text_si:"BMP"}, 
+      {text_en:"PNG", text_si:"PNG"}, 
+      {text_en:"TIFF", text_si:"TIFF"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:15, 
+    question_en:"In multimedia, a storyboard is used to:", 
+    question_si:"බහුමාධ්‍යයේ, කථා පුවරුවක් (storyboard) භාවිතා කරන්නේ:", 
+    options:[ 
+      {text_en:"Write the code", text_si:"කේතය ලිවීමට"}, 
+      {text_en:"Outline the visual sequence", text_si:"දෘශ්‍ය අනුක්‍රමය ගෙනහැර දැක්වීමට"}, 
+      {text_en:"Record audio", text_si:"ශ්‍රව්‍ය පටිගත කිරීමට"}, 
+      {text_en:"Compress files", text_si:"ගොනු සම්පීඩනය කිරීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:16, 
+    question_en:"What is the unit for measuring sound frequency?", 
+    question_si:"ශබ්ද සංඛ්‍යාතය මැනීමේ ඒකකය කුමක්ද?", 
+    options:[ 
+      {text_en:"Decibel (dB)", text_si:"ඩෙසිබල් (dB)"}, 
+      {text_en:"Hertz (Hz)", text_si:"හර්ට්ස් (Hz)"}, 
+      {text_en:"Watt (W)", text_si:"වොට් (W)"}, 
+      {text_en:"Ohm (Ω)", text_si:"ඕම් (Ω)"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:17, 
+    question_en:"Non-linear multimedia navigation allows the user to:", 
+    question_si:"රේඛීය නොවන බහුමාධ්‍ය සංචලනය පරිශීලකයාට ඉඩ දෙන්නේ:", 
+    options:[ 
+      {text_en:"Follow a fixed path only", text_si:"ස්ථාවර මාර්ගයක් පමණක් අනුගමනය කිරීමට"}, 
+      {text_en:"Choose their own path", text_si:"තමන්ගේම මාර්ගයක් තෝරා ගැනීමට"}, 
+      {text_en:"Only move forward", text_si:"ඉදිරියට පමණක් ගමන් කිරීමට"}, 
+      {text_en:"View static content", text_si:"ස්ථිතික අන්තර්ගතය බැලීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:18, 
+    question_en:"Which type of graphic is scalable without loss of quality?", 
+    question_si:"තත්ත්වයෙන් අඩු වීමකින් තොරව පරිමාණය කළ හැකි චිත්‍රක වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Raster", text_si:"රාස්ටර්"}, 
+      {text_en:"Bitmap", text_si:"බිට්මැප්"}, 
+      {text_en:"Vector", text_si:"වෙක්ටර් (Vector)"}, 
+      {text_en:"Pixel", text_si:"පික්සල්"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:19, 
+    question_en:"The main purpose of an authoring tool is to:", 
+    question_si:"කර්තෘකරණ මෙවලමක ප්‍රධාන අරමුණ වන්නේ:", 
+    options:[ 
+      {text_en:"Design databases", text_si:"දත්ත සමුදා සැලසුම් කිරීම"}, 
+      {text_en:"Create and combine multimedia elements", text_si:"බහුමාධ්‍ය මූලද්‍රව්‍ය නිර්මාණය කිරීම සහ ඒකාබද්ධ කිරීම"}, 
+      {text_en:"Manage network traffic", text_si:"ජාල ගමනාගමනය කළමනාකරණය කිරීම"}, 
+      {text_en:"Print documents", text_si:"ලේඛන මුද්‍රණය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:20, 
+    question_en:"What is a codec used for in video and audio files?", 
+    question_si:"වීඩියෝ සහ ශ්‍රව්‍ය ගොනු වලදී කෝඩෙක් (Codec) භාවිතා කරන්නේ කුමක් සඳහාද?", 
+    options:[ 
+      {text_en:"Editing the metadata", text_si:"මෙටා දත්ත සංස්කරණය කිරීම"}, 
+      {text_en:"Compression and decompression", text_si:"සම්පීඩනය සහ විසම්පීඩනය"}, 
+      {text_en:"File transfer", text_si:"ගොනු මාරු කිරීම"}, 
+      {text_en:"Playback speed control", text_si:"නැවත ධාවන වේග පාලනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:21, 
+    question_en:"The term 'hypertext' refers to:", 
+    question_si:"'අධිපෙළ' (hypertext) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"Text that is printed in bold", text_si:"තද අකුරින් මුද්‍රණය කර ඇති අකුරු"}, 
+      {text_en:"Text containing links to other text", text_si:"වෙනත් අකුරු වලට සබැඳි අඩංගු අකුරු"}, 
+      {text_en:"A very long document", text_si:"ඉතා දිගු ලේඛනයක්"}, 
+      {text_en:"Encrypted text", text_si:"සංකේතනය කරන ලද අකුරු"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:22, 
+    question_en:"What is the color depth of a true-color (24-bit) image?", 
+    question_si:"සත්‍ය-වර්ණ (24-බිට්) රූපයක වර්ණ ගැඹුර කුමක්ද?", 
+    options:[ 
+      {text_en:"256 colors", text_si:"වර්ණ 256"}, 
+      {text_en:"65,536 colors", text_si:"වර්ණ 65,536"}, 
+      {text_en:"16.7 million colors", text_si:"වර්ණ මිලියන 16.7"}, 
+      {text_en:"1024 colors", text_si:"වර්ණ 1024"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:23, 
+    question_en:"The standard sampling rate for CD-quality audio is:", 
+    question_si:"CD-තත්ත්වයේ ශ්‍රව්‍ය සඳහා සම්මත නියැදි අනුපාතය වන්නේ:", 
+    options:[ 
+      {text_en:"22.05 kHz", text_si:"22.05 kHz"}, 
+      {text_en:"44.1 kHz", text_si:"44.1 kHz"}, 
+      {text_en:"48 kHz", text_si:"48 kHz"}, 
+      {text_en:"128 kHz", text_si:"128 kHz"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:24, 
+    question_en:"In animation, 'tweening' refers to:", 
+    question_si:"සජීවීකරණයේදී, 'tweening' යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"Drawing all frames manually", text_si:"සියලුම රාමු අතින් ඇඳීම"}, 
+      {text_en:"Creating intermediate frames between keyframes", text_si:"ප්‍රධාන රාමු අතර අතරමැදි රාමු නිර්මාණය කිරීම"}, 
+      {text_en:"Adding sound effects", text_si:"ශබ්ද ප්‍රයෝග එකතු කිරීම"}, 
+      {text_en:"Exporting the final video", text_si:"අවසාන වීඩියෝව අපනයනය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:25, 
+    question_en:"What is a common delivery platform for interactive multimedia content?", 
+    question_si:"අන්තර්ක්‍රියාකාරී බහුමාධ්‍ය අන්තර්ගතය බෙදා හැරීම සඳහා පොදු වේදිකාවක් කුමක්ද?", 
+    options:[ 
+      {text_en:"Printed book", text_si:"මුද්‍රිත පොත"}, 
+      {text_en:"Website/Web application", text_si:"වෙබ් අඩවිය/වෙබ් යෙදුම"}, 
+      {text_en:"Fax machine", text_si:"ෆැක්ස් යන්ත්‍රය"}, 
+      {text_en:"Analog TV", text_si:"ඇනලොග් රූපවාහිනිය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:26, 
+    question_en:"Which term describes the smoothness of a video's motion?", 
+    question_si:"වීඩියෝවක චලනයේ සුමට බව විස්තර කරන පදය කුමක්ද?", 
+    options:[ 
+      {text_en:"Resolution", text_si:"විභේදනය"}, 
+      {text_en:"Aspect ratio", text_si:"දර්ශන අනුපාතය"}, 
+      {text_en:"Frame rate (fps)", text_si:"රාමු අනුපාතය (fps)"}, 
+      {text_en:"Bit depth", text_si:"බිට් ගැඹුර"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:27, 
+    question_en:"An image with a low resolution will typically appear:", 
+    question_si:"අඩු විභේදනයක් සහිත රූපයක් සාමාන්‍යයෙන් පෙනෙන්නේ:", 
+    options:[ 
+      {text_en:"Sharp and clear", text_si:"තියුණු හා පැහැදිලි"}, 
+      {text_en:"Pixelated or blurry", text_si:"පික්සෙල් සහිත හෝ බොඳ වූ"}, 
+      {text_en:"Vectorized", text_si:"වෙක්ටර් කරන ලද"}, 
+      {text_en:"Compressed", text_si:"සම්පීඩිත"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:28, 
+    question_en:"The primary characteristic of linear multimedia is:", 
+    question_si:"රේඛීය බහුමාධ්‍යයේ ප්‍රාථමික ලක්ෂණය කුමක්ද?", 
+    options:[ 
+      {text_en:"User defines the sequence", text_si:"පරිශීලකයා අනුක්‍රමය නිර්වචනය කරයි"}, 
+      {text_en:"Content follows a prescribed path", text_si:"අන්තර්ගතය නියමිත මාර්ගයක් අනුගමනය කරයි"}, 
+      {text_en:"Includes only text and images", text_si:"අකුරු සහ රූප පමණක් අඩංගු වේ"}, 
+      {text_en:"Requires high processing power", text_si:"ඉහළ සැකසුම් බලයක් අවශ්‍ය වේ"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:29, 
+    question_en:"The time delay before a streaming media file begins to play is called:", 
+    question_si:"ප්‍රවාහන මාධ්‍ය ගොනුවක් වාදනය වීමට පෙර ඇතිවන කාල ප්‍රමාදය හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Buffer", text_si:"බෆරය"}, 
+      {text_en:"Latency", text_si:"ප්‍රමාදය (Latency)"}, 
+      {text_en:"Throughput", text_si:"නිමැවුම"}, 
+      {text_en:"Jitter", text_si:"ජිටර්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:30, 
+    question_en:"A GIF file is best suited for:", 
+    question_si:"GIF ගොනුවක් වඩාත් සුදුසු වන්නේ:", 
+    options:[ 
+      {text_en:"High-resolution photographic images", text_si:"ඉහළ විභේදන ඡායාරූප රූප"}, 
+      {text_en:"Simple animations and low-color images", text_si:"සරල සජීවිකරණ සහ අඩු වර්ණ රූප"}, 
+      {text_en:"3D modeling", text_si:"ත්‍රිමාණ ආකෘතිකරණය"}, 
+      {text_en:"Video editing", text_si:"වීඩියෝ සංස්කරණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:31, 
+    question_en:"A software that enables the viewing of a multimedia file is called a:", 
+    question_si:"බහුමාධ්‍ය ගොනුවක් නැරඹීමට හැකි කරන මෘදුකාංගයක් හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Compiler", text_si:"සම්පාදක"}, 
+      {text_en:"Renderer", text_si:"නිරූපක"}, 
+      {text_en:"Player/Browser", text_si:"ප්ලේයරය/බ්‍රවුසරය"}, 
+      {text_en:"Authenticator", text_si:"සත්‍යාපක"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:32, 
+    question_en:"The main drawback of using uncompressed audio (like WAV) is:", 
+    question_si:"සම්පීඩනය නොකළ ශ්‍රව්‍ය (WAV වැනි) භාවිතා කිරීමේ ප්‍රධාන අවාසිය වන්නේ:", 
+    options:[ 
+      {text_en:"Poor sound quality", text_si:"දුර්වල ශබ්ද තත්ත්වය"}, 
+      {text_en:"Low playback speed", text_si:"අඩු නැවත ධාවන වේගය"}, 
+      {text_en:"Large file size", text_si:"විශාල ගොනු ප්‍රමාණය"}, 
+      {text_en:"Lack of compatibility", text_si:"ගැළපුම් නොමැතිකම"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:33, 
+    question_en:"A 'hotspot' in a hypermedia document is:", 
+    question_si:"අධිමාධ්‍ය ලේඛනයක 'hotspot' යනු:", 
+    options:[ 
+      {text_en:"A high-temperature area", text_si:"අධික උෂ්ණත්වයක් ඇති ප්‍රදේශයක්"}, 
+      {text_en:"An area of the screen linked to another resource", text_si:"වෙනත් සම්පතකට සම්බන්ධ කර ඇති තිරයේ ප්‍රදේශයක්"}, 
+      {text_en:"A type of image format", text_si:"රූප ආකෘතියක වර්ගයක්"}, 
+      {text_en:"The fastest part of the program", text_si:"වැඩසටහනේ වේගවත්ම කොටස"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:34, 
+    question_en:"What does the acronym DPI stand for in the context of images?", 
+    question_si:"රූප සම්බන්ධයෙන් DPI යන්නෙහි කෙටි යෙදුම කුමක්ද?", 
+    options:[ 
+      {text_en:"Digital Picture Index", text_si:"ඩිජිටල් පින්තූර දර්ශකය"}, 
+      {text_en:"Dots Per Inch", text_si:"අඟලකට තිත් (Dots Per Inch)"}, 
+      {text_en:"Data Processing Interface", text_si:"දත්ත සැකසුම් අතුරුමුහුණත"}, 
+      {text_en:"Dimensional Pixel Indicator", text_si:"මාන පික්සල් දර්ශකය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:35, 
+    question_en:"The use of multimedia in entertainment primarily includes:", 
+    question_si:"විනෝදාස්වාදය සඳහා බහුමාධ්‍ය භාවිතය ප්‍රධාන වශයෙන් ඇතුළත් වන්නේ:", 
+    options:[ 
+      {text_en:"Legal documentation", text_si:"නීතිමය ලේඛනගත කිරීම"}, 
+      {text_en:"Interactive gaming", text_si:"අන්තර්ක්‍රියාකාරී ක්‍රීඩා"}, 
+      {text_en:"Scientific modeling", text_si:"විද්‍යාත්මක ආකෘතිකරණය"}, 
+      {text_en:"Database queries", text_si:"දත්ත සමුදා විමසුම්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:36, 
+    question_en:"Which term refers to the volume or loudness of a sound?", 
+    question_si:"ශබ්දයක පරිමාව හෝ ඝෝෂාව සඳහන් කරන පදය කුමක්ද?", 
+    options:[ 
+      {text_en:"Pitch", text_si:"ස්වරය"}, 
+      {text_en:"Amplitude", text_si:"විස්තාරය (Amplitude)"}, 
+      {text_en:"Frequency", text_si:"සංඛ්‍යාතය"}, 
+      {text_en:"Wavelength", text_si:"තරංග ආයාමය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:37, 
+    question_en:"The main advantage of vector graphics over raster graphics is:", 
+    question_si:"වෙක්ටර් චිත්‍රකවල ප්‍රධාන වාසිය රාස්ටර් චිත්‍රකවලට වඩා:", 
+    options:[ 
+      {text_en:"More realistic appearance", text_si:"වඩාත් යථාර්ථවාදී පෙනුම"}, 
+      {text_en:"Smaller file size at all resolutions", text_si:"සියලුම විභේදන වලදී කුඩා ගොනු ප්‍රමාණය"}, 
+      {text_en:"Scalability without loss of quality", text_si:"තත්ත්වයෙන් අඩු වීමකින් තොරව පරිමාණය කිරීමේ හැකියාව"}, 
+      {text_en:"Faster loading time on the web", text_si:"වෙබ් අඩවියේ වේගවත් පැටවීමේ කාලය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:38, 
+    question_en:"In video, the term 'interlaced' refers to:", 
+    question_si:"වීඩියෝ වලදී, 'interlaced' යන පදයෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"Drawing all lines of a frame at once", text_si:"රාමුවක සියලුම රේඛා එකවර ඇඳීම"}, 
+      {text_en:"Drawing odd and even lines sequentially", text_si:"ඔත්තේ සහ ඉරට්ටේ රේඛා අනුක්‍රමිකව ඇඳීම"}, 
+      {text_en:"The video compression method", text_si:"වීඩියෝ සම්පීඩන ක්‍රමය"}, 
+      {text_en:"The color palette used", text_si:"භාවිතා කරන වර්ණ තලය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:39, 
+    question_en:"Which markup language is essential for creating hypermedia on the web?", 
+    question_si:"වෙබයේ අධිමාධ්‍ය නිර්මාණය කිරීම සඳහා අත්‍යවශ්‍ය සලකුණු භාෂාව කුමක්ද?", 
+    options:[ 
+      {text_en:"Python", text_si:"Python"}, 
+      {text_en:"CSS", text_si:"CSS"}, 
+      {text_en:"HTML", text_si:"HTML"}, 
+      {text_en:"SQL", text_si:"SQL"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:40, 
+    question_en:"The key difference between 2D and 3D animation is:", 
+    question_si:"2D සහ 3D සජීවිකරණය අතර ප්‍රධාන වෙනස වන්නේ:", 
+    options:[ 
+      {text_en:"File size", text_si:"ගොනු ප්‍රමාණය"}, 
+      {text_en:"Inclusion of depth (Z-axis)", text_si:"ගැඹුර (Z-අක්ෂය) ඇතුළත් කිරීම"}, 
+      {text_en:"Color palette", text_si:"වර්ණ තලය"}, 
+      {text_en:"Frame rate", text_si:"රාමු අනුපාතය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:41, 
+    question_en:"A file format that stores digital video, audio, and subtitle streams is known as a:", 
+    question_si:"ඩිජිටල් වීඩියෝ, ශ්‍රව්‍ය සහ උපසිරැසි ප්‍රවාහ ගබඩා කරන ගොනු ආකෘතියක් හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Spreadsheet", text_si:"පැතුරුම්පත"}, 
+      {text_en:"Container format", text_si:"කන්ටේනර් ආකෘතිය (Container format)"}, 
+      {text_en:"Executable file", text_si:"ක්‍රියාත්මක කළ හැකි ගොනුව"}, 
+      {text_en:"Text document", text_si:"අකුරු ලේඛනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:42, 
+    question_en:"Which component of multimedia primarily conveys meaning through typography and layout?", 
+    question_si:"බහුමාධ්‍යයේ කුමන සංරචකය ප්‍රධාන වශයෙන් අක්ෂර වින්‍යාසය සහ සැකැස්ම හරහා අර්ථය ප්‍රකාශ කරයිද?", 
+    options:[ 
+      {text_en:"Audio", text_si:"ශ්‍රව්‍ය"}, 
+      {text_en:"Video", text_si:"වීඩියෝ"}, 
+      {text_en:"Text", text_si:"අකුරු (Text)"}, 
+      {text_en:"Animation", text_si:"සජීවිකරණය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:43, 
+    question_en:"The number of samples taken per second during digital audio recording is the:", 
+    question_si:"ඩිජිටල් ශ්‍රව්‍ය පටිගත කිරීමේදී තත්පරයට ගන්නා සාම්පල ගණන:", 
+    options:[ 
+      {text_en:"Bit rate", text_si:"බිට් අනුපාතය"}, 
+      {text_en:"Sampling rate", text_si:"නියැදි අනුපාතය (Sampling rate)"}, 
+      {text_en:"Bit depth", text_si:"බිට් ගැඹුර"}, 
+      {text_en:"Amplitude", text_si:"විස්තාරය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:44, 
+    question_en:"A tool used to combine different multimedia elements (like clips and images) into a single final product is:", 
+    question_si:"විවිධ බහුමාධ්‍ය මූලද්‍රව්‍ය තනි අවසාන නිෂ්පාදනයකට ඒකාබද්ධ කිරීමට භාවිතා කරන මෙවලමක්:", 
+    options:[ 
+      {text_en:"Word Processor", text_si:"පද සැකසුම්"}, 
+      {text_en:"Video Editor", text_si:"වීඩියෝ සංස්කාරක (Video Editor)"}, 
+      {text_en:"Web Browser", text_si:"වෙබ් බ්‍රවුසරය"}, 
+      {text_en:"Operating System", text_si:"මෙහෙයුම් පද්ධතිය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:45, 
+    question_en:"The ratio of a video or image's width to its height is called the:", 
+    question_si:"වීඩියෝවක හෝ රූපයක පළල එහි උසට ඇති අනුපාතය හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"DPI", text_si:"DPI"}, 
+      {text_en:"Resolution", text_si:"විභේදනය"}, 
+      {text_en:"Aspect ratio", text_si:"දර්ශන අනුපාතය (Aspect ratio)"}, 
+      {text_en:"Color depth", text_si:"වර්ණ ගැඹුර"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:46, 
+    question_en:"Which multimedia application is critical for flight simulations and scientific visualization?", 
+    question_si:"ගුවන් ගමන් අනුකරණයන් සහ විද්‍යාත්මක දෘශ්‍යකරණය සඳහා වැදගත් වන බහුමාධ්‍ය යෙදුම කුමක්ද?", 
+    options:[ 
+      {text_en:"Database management", text_si:"දත්ත සමුදා කළමනාකරණය"}, 
+      {text_en:"3D modeling and simulation", text_si:"ත්‍රිමාණ ආකෘතිකරණය සහ අනුකරණය"}, 
+      {text_en:"Spreadsheet analysis", text_si:"පැතුරුම්පත් විශ්ලේෂණය"}, 
+      {text_en:"Email communication", text_si:"විද්‍යුත් තැපැල් සන්නිවේදනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:47, 
+    question_en:"What happens to an image when it is scaled up if it is a raster graphic?", 
+    question_si:"එය රාස්ටර් චිත්‍රකයක් වන විට රූපයක් විශාල කළ විට සිදු වන්නේ කුමක්ද?", 
+    options:[ 
+      {text_en:"It maintains quality perfectly", text_si:"එය පරිපූර්ණව ගුණාත්මක බව පවත්වා ගනී"}, 
+      {text_en:"It becomes pixelated", text_si:"එය පික්සල් සහිත වේ (Pixelated)"}, 
+      {text_en:"Its file size decreases", text_si:"එහි ගොනු ප්‍රමාණය අඩු වේ"}, 
+      {text_en:"It turns into a vector graphic", text_si:"එය වෙක්ටර් චිත්‍රකයක් බවට පත් වේ"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:48, 
+    question_en:"The main purpose of a plugin (like Adobe Flash in the past) was to:", 
+    question_si:"ප්ලග්-ඉන් එකක ප්‍රධාන අරමුණ වූයේ:", 
+    options:[ 
+      {text_en:"Increase download speed", text_si:"බාගත කිරීමේ වේගය වැඩි කිරීම"}, 
+      {text_en:"Extend browser capability to play media", text_si:"මාධ්‍ය වාදනය කිරීමට බ්‍රවුසරයේ හැකියාව දීර්ඝ කිරීම"}, 
+      {text_en:"Compress web pages", text_si:"වෙබ් පිටු සම්පීඩනය කිරීම"}, 
+      {text_en:"Manage user passwords", text_si:"පරිශීලක මුරපද කළමනාකරණය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:49, 
+    question_en:"What is the bit depth in digital audio?", 
+    question_si:"ඩිජිටල් ශ්‍රව්‍යයේ බිට් ගැඹුර යනු කුමක්ද?", 
+    options:[ 
+      {text_en:"The volume of the sound", text_si:"ශබ්දයේ පරිමාව"}, 
+      {text_en:"The accuracy of the sampled sound", text_si:"නියැදි කරන ලද ශබ්දයේ නිරවද්‍යතාවය"}, 
+      {text_en:"The speed of playback", text_si:"නැවත ධාවන වේගය"}, 
+      {text_en:"The file size in bits", text_si:"බිට් වලින් ගොනු ප්‍රමාණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:50, 
+    question_en:"In multimedia production, accessibility focuses on:", 
+    question_si:"බහුමාධ්‍ය නිෂ්පාදනයේදී, ප්‍රවේශ්‍යතාවය (accessibility) අවධානය යොමු කරන්නේ:", 
+    options:[ 
+      {text_en:"Only high-end devices", text_si:"ඉහළ මට්ටමේ උපාංග පමණක්"}, 
+      {text_en:"Making content usable by people with disabilities", text_si:"ආබාධ සහිත පුද්ගලයන්ට අන්තර්ගතය භාවිතා කළ හැකි කිරීම"}, 
+      {text_en:"The cost of the software", text_si:"මෘදුකාංගයේ පිරිවැය"}, 
+      {text_en:"The speed of animation", text_si:"සජීවිකරණයේ වේගය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:51, 
+    question_en:"What is the unit of measurement for screen resolution?", 
+    question_si:"තිර විභේදනය සඳහා මිනුම් ඒකකය කුමක්ද?", 
+    options:[ 
+      {text_en:"Inches", text_si:"අඟල්"}, 
+      {text_en:"Gigabytes", text_si:"ගිගාබයිට්"}, 
+      {text_en:"Pixels (e.g., 1920x1080)", text_si:"පික්සල් (උදා: 1920x1080)"}, 
+      {text_en:"Meters", text_si:"මීටර්"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:52, 
+    question_en:"Which type of animation uses movement controlled by data or code rather than frame-by-frame drawing?", 
+    question_si:"රාමු-දර-රාමු ඇඳීමට වඩා දත්ත හෝ කේත මගින් පාලනය වන චලනය භාවිතා කරන සජීවිකරණ වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Cell animation", text_si:"සෛල සජීවිකරණය"}, 
+      {text_en:"Stop-motion", text_si:"නැවතුම්-චලන"}, 
+      {text_en:"Computer-generated (CGI)", text_si:"පරිගණකයෙන් ජනනය කරන ලද (CGI)"}, 
+      {text_en:"Claymation", text_si:"මැටි සජීවිකරණය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:53, 
+    question_en:"The color model used in printing processes is typically:", 
+    question_si:"මුද්‍රණ ක්‍රියාවලීන්හි භාවිතා කරන වර්ණ ආකෘතිය සාමාන්‍යයෙන්:", 
+    options:[ 
+      {text_en:"RGB", text_si:"RGB"}, 
+      {text_en:"CMYK", text_si:"CMYK"}, 
+      {text_en:"HSV", text_si:"HSV"}, 
+      {text_en:"YUV", text_si:"YUV"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:54, 
+    question_en:"What is the role of a digital rights management (DRM) system in multimedia?", 
+    question_si:"ඩිජිටල් අයිතිවාසිකම් කළමනාකරණ (DRM) පද්ධතියක කාර්යභාරය කුමක්ද?", 
+    options:[ 
+      {text_en:"To improve video quality", text_si:"වීඩියෝ තත්ත්වය වැඩි දියුණු කිරීමට"}, 
+      {text_en:"To restrict access and control usage of copyrighted material", text_si:"ප්‍රකාශන හිමිකම් ඇති ද්‍රව්‍ය සඳහා ප්‍රවේශය සීමා කිරීමට සහ භාවිතය පාලනය කිරීමට"}, 
+      {text_en:"To compress files", text_si:"ගොනු සම්පීඩනය කිරීමට"}, 
+      {text_en:"To create interactive links", text_si:"අන්තර්ක්‍රියාකාරී සබැඳි නිර්මාණය කිරීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:55, 
+    question_en:"In video, a 'keyframe' is:", 
+    question_si:"වීඩියෝ වල, 'යතුරු රාමුවක්' (keyframe) යනු:", 
+    options:[ 
+      {text_en:"Any frame in the video", text_si:"වීඩියෝවේ ඇති ඕනෑම රාමුවක්"}, 
+      {text_en:"A frame that defines the beginning or end of a transition/action", text_si:"සංක්‍රාන්තියක/ක්‍රියාවක ආරම්භය හෝ අවසානය නිර්වචනය කරන රාමුවක්"}, 
+      {text_en:"A frame with very high compression", text_si:"ඉතා ඉහළ සම්පීඩනයක් සහිත රාමුවක්"}, 
+      {text_en:"The background image", text_si:"පසුබිම් රූපය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:56, 
+    question_en:"Which audio format is often used for lossless, uncompressed, high-quality recordings?", 
+    question_si:"හානි-රහිත, සම්පීඩනය නොකළ, උසස් තත්ත්වයේ පටිගත කිරීම් සඳහා බොහෝ විට භාවිතා කරන ශ්‍රව්‍ය ආකෘතිය කුමක්ද?", 
+    options:[ 
+      {text_en:"MP3", text_si:"MP3"}, 
+      {text_en:"WAV", text_si:"WAV"}, 
+      {text_en:"OGG", text_si:"OGG"}, 
+      {text_en:"AAC", text_si:"AAC"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:57, 
+    question_en:"The term 'hypermedia' extends hypertext by including:", 
+    question_si:"'අධිමාධ්‍ය' (hypermedia) අධිපෙළ දිගු කරන්නේ කුමක් ඇතුළත් කිරීමෙන්ද?", 
+    options:[ 
+      {text_en:"Only text", text_si:"අකුරු පමණක්"}, 
+      {text_en:"Only links", text_si:"සබැඳි පමණක්"}, 
+      {text_en:"Other media (graphics, audio, video)", text_si:"වෙනත් මාධ්‍ය (චිත්‍රක, ශ්‍රව්‍ය, වීඩියෝ)"}, 
+      {text_en:"Only static pages", text_si:"ස්ථිතික පිටු පමණක්"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:58, 
+    question_en:"What is the primary function of a rendering engine in 3D multimedia?", 
+    question_si:"ත්‍රිමාණ බහුමාධ්‍යයේ නිරූපණ එන්ජිමක (rendering engine) ප්‍රාථමික කාර්යය කුමක්ද?", 
+    options:[ 
+      {text_en:"Creating the 3D model geometry", text_si:"ත්‍රිමාණ ආකෘති ජ්‍යාමිතිය නිර්මාණය කිරීම"}, 
+      {text_en:"Calculating how light interacts with surfaces to produce a 2D image", text_si:"2D රූපයක් නිපදවීමට ආලෝකය පෘෂ්ඨ සමඟ අන්තර්ක්‍රියා කරන ආකාරය ගණනය කිරීම"}, 
+      {text_en:"Storing the texture files", text_si:"ටෙක්ස්චර් ගොනු ගබඩා කිරීම"}, 
+      {text_en:"Managing user input", text_si:"පරිශීලක යෙදවුම් කළමනාකරණය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:59, 
+    question_en:"Bit rate (e.g., kbps) in streaming media refers to:", 
+    question_si:"ප්‍රවාහන මාධ්‍යයේ බිට් අනුපාතය (උදා: kbps) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"The maximum volume", text_si:"උපරිම පරිමාව"}, 
+      {text_en:"The amount of data transferred per unit of time", text_si:"කාල ඒකකයකට මාරු කරන දත්ත ප්‍රමාණය"}, 
+      {text_en:"The duration of the clip", text_si:"ක්ලිප් එකේ කාලසීමාව"}, 
+      {text_en:"The resolution of the display", text_si:"දර්ශනයේ විභේදනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:60, 
+    question_en:"Which type of file uses a sequence of images or frames to create movement?", 
+    question_si:"චලනය නිර්මාණය කිරීම සඳහා රූප හෝ රාමු අනුපිළිවෙලක් භාවිතා කරන ගොනු වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Video/Animation", text_si:"වීඩියෝ/සජීවිකරණය"}, 
+      {text_en:"Static image (JPEG)", text_si:"ස්ථිතික රූප (JPEG)"}, 
+      {text_en:"Plain text (.txt)", text_si:"සරල අකුරු (.txt)"}, 
+      {text_en:"Database (.db)", text_si:"දත්ත සමුදා (.db)"} 
+    ], 
+    correctAnswer:0 
+  },
+  { 
+    id:61, 
+    question_en:"The term 'MIME Type' is primarily used to:", 
+    question_si:"'MIME වර්ගය' යන පදය ප්‍රධාන වශයෙන් භාවිතා කරන්නේ:", 
+    options:[ 
+      {text_en:"Compress text files", text_si:"අකුරු ගොනු සම්පීඩනය කිරීමට"}, 
+      {text_en:"Identify the format of a file transmitted over the Internet", text_si:"අන්තර්ජාලය හරහා සම්ප්‍රේෂණය වන ගොනුවක ආකෘතිය හඳුනා ගැනීමට"}, 
+      {text_en:"Convert vector to raster graphics", text_si:"වෙක්ටර් රාස්ටර් චිත්‍රක බවට පරිවර්තනය කිරීමට"}, 
+      {text_en:"Control the volume of audio", text_si:"ශ්‍රව්‍යයේ පරිමාව පාලනය කිරීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:62, 
+    question_en:"The typical minimum requirement for digital images to be suitable for printing is:", 
+    question_si:"මුද්‍රණය සඳහා සුදුසු වීමට ඩිජිටල් රූප සඳහා සාමාන්‍ය අවම අවශ්‍යතාවය වන්නේ:", 
+    options:[ 
+      {text_en:"72 DPI", text_si:"72 DPI"}, 
+      {text_en:"150 DPI", text_si:"150 DPI"}, 
+      {text_en:"300 DPI or higher", text_si:"300 DPI හෝ ඊට වැඩි"}, 
+      {text_en:"10 DPI", text_si:"10 DPI"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:63, 
+    question_en:"The main benefit of a script (text) over audio in a multimedia presentation is:", 
+    question_si:"බහුමාධ්‍ය ඉදිරිපත් කිරීමක ශ්‍රව්‍යයට වඩා පිටපතක (අකුරු) ප්‍රධාන වාසිය වන්නේ:", 
+    options:[ 
+      {text_en:"Higher realism", text_si:"ඉහළ යථාර්ථවාදය"}, 
+      {text_en:"Easier for search engines to index (SEO)", text_si:"සෙවුම් යන්ත්‍රවලට සුචිගත කිරීම පහසුය (SEO)"}, 
+      {text_en:"Larger file size", text_si:"විශාල ගොනු ප්‍රමාණය"}, 
+      {text_en:"Faster playback", text_si:"වේගවත් නැවත ධාවනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:64, 
+    question_en:"Which type of memory is often used to temporarily store streaming data before playback?", 
+    question_si:"නැවත ධාවනය කිරීමට පෙර ප්‍රවාහන දත්ත තාවකාලිකව ගබඩා කිරීමට බොහෝ විට භාවිතා කරන මතක වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Hard Disk Drive (HDD)", text_si:"දෘඪ තැටි ධාවකය (HDD)"}, 
+      {text_en:"Buffer", text_si:"බෆරය (Buffer)"}, 
+      {text_en:"ROM", text_si:"ROM"}, 
+      {text_en:"Cache", text_si:"කැෂේ"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:65, 
+    question_en:"A software that allows a user to manipulate an image (e.g., crop, resize) is called:", 
+    question_si:"පරිශීලකයෙකුට රූපයක් හැසිරවීමට ඉඩ සලසන මෘදුකාංගයක් හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Text Editor", text_si:"අකුරු සංස්කාරක"}, 
+      {text_en:"Image Editor", text_si:"රූප සංස්කාරක (Image Editor)"}, 
+      {text_en:"Database System", text_si:"දත්ත සමුදා පද්ධතිය"}, 
+      {text_en:"Compiler", text_si:"සම්පාදක"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:66, 
+    question_en:"The main characteristic of 'lossy' video compression is:", 
+    question_si:"'දත්ත-හානිකර' (lossy) වීඩියෝ සම්පීඩනයේ ප්‍රධාන ලක්ෂණය වන්නේ:", 
+    options:[ 
+      {text_en:"Perfect reproduction of the original video", text_si:"මුල් වීඩියෝවේ පරිපූර්ණ ප්‍රතිනිෂ්පාදනය"}, 
+      {text_en:"Reduced file size at the cost of some permanent data loss", text_si:"ස්ථීර දත්ත නැතිවීමක වියදමින් අඩු කළ ගොනු ප්‍රමාණය"}, 
+      {text_en:"Only used for high-end cinema", text_si:"ඉහළ මට්ටමේ සිනමා සඳහා පමණක් භාවිතා වේ"}, 
+      {text_en:"No change in quality or file size", text_si:"තත්ත්වයේ හෝ ගොනු ප්‍රමාණයේ වෙනසක් නැත"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:67, 
+    question_en:"In multimedia production, usability refers to:", 
+    question_si:"බහුමාධ්‍ය නිෂ්පාදනයේදී, භාවිතාවය (usability) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"The complexity of the source code", text_si:"මූල කේතයේ සංකීර්ණතාවය"}, 
+      {text_en:"How easy it is for users to achieve their goals with the application", text_si:"යෙදුම සමඟ පරිශීලකයින්ට තම අරමුණු සාක්ෂාත් කර ගැනීම කොතරම් පහසුද යන්න"}, 
+      {text_en:"The file extension", text_si:"ගොනු දිගුව"}, 
+      {text_en:"The number of colors used", text_si:"භාවිතා කරන වර්ණ ගණන"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:68, 
+    question_en:"Which type of multimedia is often used for training and simulation, allowing users to move and interact in a virtual space?", 
+    question_si:"අතථ්‍ය අවකාශයක ගමන් කිරීමට සහ අන්තර්ක්‍රියා කිරීමට පරිශීලකයින්ට ඉඩ සලසන බහුමාධ්‍ය වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"Virtual Reality (VR)", text_si:"අතථ්‍ය යථාර්ථය (VR)"}, 
+      {text_en:"PowerPoint Presentation", text_si:"PowerPoint ඉදිරිපත් කිරීම"}, 
+      {text_en:"Hypertext document", text_si:"අධිපෙළ ලේඛනය"}, 
+      {text_en:"E-book", text_si:"ඊ-පොත"} 
+    ], 
+    correctAnswer:0 
+  },
+  { 
+    id:69, 
+    question_en:"The 'frame' in video refers to:", 
+    question_si:"වීඩියෝවේ 'රාමුව' (frame) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"The border around the screen", text_si:"තිරය වටා ඇති මායිම"}, 
+      {text_en:"A single still image in the sequence", text_si:"අනුපිළිවෙලෙහි ඇති තනි නිශ්චල රූපයක්"}, 
+      {text_en:"The audio track", text_si:"ශ්‍රව්‍ය ධාවන පථය"}, 
+      {text_en:"The video compression ratio", text_si:"වීඩියෝ සම්පීඩන අනුපාතය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:70, 
+    question_en:"What is the color depth of a grayscale image?", 
+    question_si:"අළු පරිමාණ රූපයක වර්ණ ගැඹුර කුමක්ද?", 
+    options:[ 
+      {text_en:"1 bit", text_si:"බිට් 1"}, 
+      {text_en:"8 bits (256 shades of gray)", text_si:"බිට් 8 (අළු පැහැ 256)"}, 
+      {text_en:"24 bits", text_si:"බිට් 24"}, 
+      {text_en:"32 bits", text_si:"බිට් 32"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:71, 
+    question_en:"What does the term 'dithering' achieve in images?", 
+    question_si:"රූපවල 'dithering' යන්නෙන් අදහස් කරන්නේ කුමක්ද?", 
+    options:[ 
+      {text_en:"Increased resolution", text_si:"වැඩි කළ විභේදනය"}, 
+      {text_en:"Reduced file size", text_si:"අඩු කළ ගොනු ප්‍රමාණය"}, 
+      {text_en:"Simulating more colors than are actually available", text_si:"ඇත්ත වශයෙන්ම තිබෙන වර්ණවලට වඩා වර්ණ අනුකරණය කිරීම"}, 
+      {text_en:"Converting to vector format", text_si:"වෙක්ටර් ආකෘතියට පරිවර්තනය කිරීම"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:72, 
+    question_en:"The primary role of a server in a streaming multimedia system is to:", 
+    question_si:"ප්‍රවාහන බහුමාධ්‍ය පද්ධතියක සේවාදායකයක (server) ප්‍රාථමික කාර්යභාරය වන්නේ:", 
+    options:[ 
+      {text_en:"Record the user's answers", text_si:"පරිශීලකයාගේ පිළිතුරු වාර්තා කිරීම"}, 
+      {text_en:"Provide the media file and manage bandwidth for transmission", text_si:"මාධ්‍ය ගොනුව සැපයීම සහ සම්ප්‍රේෂණය සඳහා කලාප පළල කළමනාකරණය කිරීම"}, 
+      {text_en:"Display the video", text_si:"වීඩියෝව ප්‍රදර්ශනය කිරීම"}, 
+      {text_en:"Edit the content", text_si:"අන්තර්ගතය සංස්කරණය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:73, 
+    question_en:"The main advantage of using an object-oriented authoring tool is:", 
+    question_si:"වස්තු-නැඹුරු කර්තෘකරණ මෙවලමක් භාවිතා කිරීමේ ප්‍රධාන වාසිය කුමක්ද?", 
+    options:[ 
+      {text_en:"Simpler text editing", text_si:"සරල අකුරු සංස්කරණය"}, 
+      {text_en:"Content is highly reusable and modular", text_si:"අන්තර්ගතය ඉහළින් නැවත භාවිතා කළ හැකි සහ මොඩියුලර් වේ"}, 
+      {text_en:"Requires no programming knowledge", text_si:"වැඩසටහන්කරණ දැනුමක් අවශ්‍ය නොවේ"}, 
+      {text_en:"Faster printing speed", text_si:"වේගවත් මුද්‍රණ වේගය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:74, 
+    question_en:"In digital audio, 'clipping' refers to:", 
+    question_si:"ඩිජිටල් ශ්‍රව්‍යයේ, 'clipping' යනු:", 
+    options:[ 
+      {text_en:"Reducing the volume", text_si:"පරිමාව අඩු කිරීම"}, 
+      {text_en:"The distortion caused by recording above maximum volume", text_si:"උපරිම පරිමාවට වඩා වැඩි පටිගත කිරීම නිසා ඇතිවන විකෘති වීම"}, 
+      {text_en:"Adding reverb effects", text_si:"ප්‍රතිවර්තන ප්‍රයෝග එකතු කිරීම"}, 
+      {text_en:"Removing background noise", text_si:"පසුබිම් ශබ්දය ඉවත් කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:75, 
+    question_en:"A common use of multimedia in marketing is:", 
+    question_si:"අලෙවිකරණයේ බහුමාධ්‍යයේ පොදු භාවිතයක් වන්නේ:", 
+    options:[ 
+      {text_en:"Writing internal memos", text_si:"අභ්‍යන්තර සටහන් ලිවීම"}, 
+      {text_en:"Creating engaging video advertisements", text_si:"ආකර්ෂණීය වීඩියෝ වෙළඳ දැන්වීම් නිර්මාණය කිරීම"}, 
+      {text_en:"Managing physical inventory", text_si:"භෞතික තොග කළමනාකරණය කිරීම"}, 
+      {text_en:"Calculating payroll", text_si:"වැටුප් ගණනය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:76, 
+    question_en:"The term 'latency' in a multimedia context primarily relates to:", 
+    question_si:"බහුමාධ්‍ය සන්දර්භයක් තුළ 'ප්‍රමාදය' (latency) යන පදය ප්‍රධාන වශයෙන් සම්බන්ධ වන්නේ:", 
+    options:[ 
+      {text_en:"Color accuracy", text_si:"වර්ණ නිරවද්‍යතාවය"}, 
+      {text_en:"Time delay in data transmission or processing", text_si:"දත්ත සම්ප්‍රේෂණයේ හෝ සැකසීමේ කාල ප්‍රමාදය"}, 
+      {text_en:"The number of pixels", text_si:"පික්සල් ගණන"}, 
+      {text_en:"The physical size of the display", text_si:"දර්ශනයේ භෞතික ප්‍රමාණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:77, 
+    question_en:"Which type of graphic is best for logos and line art?", 
+    question_si:"ලෝගෝ සහ රේඛීය කලා සඳහා වඩාත් සුදුසු චිත්‍රක වර්ගය කුමක්ද?", 
+    options:[ 
+      {text_en:"JPEG", text_si:"JPEG"}, 
+      {text_en:"BMP", text_si:"BMP"}, 
+      {text_en:"Vector (SVG, AI)", text_si:"වෙක්ටර් (SVG, AI)"}, 
+      {text_en:"GIF", text_si:"GIF"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:78, 
+    question_en:"The process of turning analog audio or video into digital data is called:", 
+    question_si:"ඇනලොග් ශ්‍රව්‍ය හෝ වීඩියෝ ඩිජිටල් දත්ත බවට පත් කිරීමේ ක්‍රියාවලිය හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Encryption", text_si:"සංකේතනය"}, 
+      {text_en:"Digitization", text_si:"ඩිජිටල්කරණය"}, 
+      {text_en:"Rendering", text_si:"නිරූපණය"}, 
+      {text_en:"Modulation", text_si:"මොඩියුලේෂන්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:79, 
+    question_en:"In web design, responsive multimedia content ensures that:", 
+    question_si:"වෙබ් නිර්මාණයේදී, ප්‍රතිචාර දක්වන බහුමාධ්‍ය අන්තර්ගතය සහතික කරන්නේ:", 
+    options:[ 
+      {text_en:"The file size is always large", text_si:"ගොනු ප්‍රමාණය සැමවිටම විශාල වේ"}, 
+      {text_en:"The content adapts well to different screen sizes and orientations", text_si:"අන්තර්ගතය විවිධ තිර ප්‍රමාණයන්ට සහ දිශාවන්ට හොඳින් අනුවර්තනය වේ"}, 
+      {text_en:"Only static images are used", text_si:"ස්ථිතික රූප පමණක් භාවිතා වේ"}, 
+      {text_en:"Playback requires a specific plugin", text_si:"නැවත ධාවනය සඳහා නිශ්චිත ප්ලග්-ඉන් එකක් අවශ්‍ය වේ"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:80, 
+    question_en:"What is the main benefit of using a lossy compressed format like JPEG for photographs?", 
+    question_si:"ඡායාරූප සඳහා දත්ත-හානිකර (lossy) සම්පීඩිත ආකෘතියක් (JPEG වැනි) භාවිතා කිරීමේ ප්‍රධාන වාසිය කුමක්ද?", 
+    options:[ 
+      {text_en:"Perfect image quality", text_si:"පරිපූර්ණ රූප තත්ත්වය"}, 
+      {text_en:"Very small file size with acceptable quality loss", text_si:"පිළිගත හැකි තත්ත්වයෙන් අඩු වීමක් සහිත ඉතා කුඩා ගොනු ප්‍රමාණය"}, 
+      {text_en:"Support for animation", text_si:"සජීවිකරණය සඳහා සහාය"}, 
+      {text_en:"Scalability without degradation", text_si:"අවපරිමාණ වීමකින් තොරව පරිමාණය කිරීමේ හැකියාව"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:81, 
+    question_en:"Which multimedia element is often described by its sampling rate and bit depth?", 
+    question_si:"නියැදි අනුපාතය සහ බිට් ගැඹුර මගින් බොහෝ විට විස්තර කරනු ලබන බහුමාධ්‍ය මූලද්‍රව්‍යය කුමක්ද?", 
+    options:[ 
+      {text_en:"Text", text_si:"අකුරු"}, 
+      {text_en:"Vector Graphics", text_si:"වෙක්ටර් චිත්‍රක"}, 
+      {text_en:"Audio", text_si:"ශ්‍රව්‍ය (Audio)"}, 
+      {text_en:"Hyperlink", text_si:"අධි සබැඳිය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:82, 
+    question_en:"The concept of 'edutainment' combines:", 
+    question_si:"'Edutainment' යන සංකල්පය ඒකාබද්ධ කරන්නේ:", 
+    options:[ 
+      {text_en:"Text and graphics", text_si:"අකුරු සහ චිත්‍රක"}, 
+      {text_en:"Education and entertainment", text_si:"අධ්‍යාපනය සහ විනෝදාස්වාදය"}, 
+      {text_en:"Hardware and software", text_si:"දෘඪාංග සහ මෘදුකාංග"}, 
+      {text_en:"Linear and non-linear paths", text_si:"රේඛීය සහ රේඛීය නොවන මාර්ග"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:83, 
+    question_en:"What is the purpose of alpha channel in an image?", 
+    question_si:"රූපයක ඇල්ෆා චැනලයේ (alpha channel) අරමුණ කුමක්ද?", 
+    options:[ 
+      {text_en:"To store color data (RGB)", text_si:"වර්ණ දත්ත ගබඩා කිරීමට (RGB)"}, 
+      {text_en:"To define the image's transparency or opacity", text_si:"රූපයේ විනිවිදභාවය හෝ අපැහැදිලි බව නිර්වචනය කිරීමට"}, 
+      {text_en:"To compress the file size", text_si:"ගොනු ප්‍රමාණය සම්පීඩනය කිරීමට"}, 
+      {text_en:"To control the contrast", text_si:"ප්‍රතිවිරුද්ධතාව පාලනය කිරීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:84, 
+    question_en:"The main limitation of MIDI files is that they:", 
+    question_si:"MIDI ගොනු වල ප්‍රධාන සීමාව වන්නේ ඒවා:", 
+    options:[ 
+      {text_en:"Can only be played on one instrument", text_si:"එක් උපකරණයකින් පමණක් වාදනය කළ හැකිය"}, 
+      {text_en:"Do not store actual recorded sound waves", text_si:"සත්‍ය පටිගත කරන ලද ශබ්ද තරංග ගබඩා නොකරයි"}, 
+      {text_en:"Are always very large in size", text_si:"සැමවිටම ප්‍රමාණයෙන් ඉතා විශාල වේ"}, 
+      {text_en:"Are incompatible with web browsers", text_si:"වෙබ් බ්‍රවුසර සමඟ නොගැලපේ"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:85, 
+    question_en:"Which technique is used to smooth the jagged edges of a low-resolution graphic?", 
+    question_si:"අඩු විභේදන චිත්‍රකයක රළු දාර සිනිඳු කිරීමට භාවිතා කරන තාක්ෂණය කුමක්ද?", 
+    options:[ 
+      {text_en:"Clipping", text_si:"Clipping"}, 
+      {text_en:"Anti-aliasing", text_si:"Anti-aliasing (ප්‍රති-වක්‍රකරණය)"}, 
+      {text_en:"Dithering", text_si:"Dithering"}, 
+      {text_en:"Morphing", text_si:"මෝෆින්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:86, 
+    question_en:"The integration of real-world environment with computer-generated sensory input is called:", 
+    question_si:"පරිගණකයෙන් ජනනය කරන ලද සංවේදී යෙදවුම් සමඟ සැබෑ ලෝක පරිසරය ඒකාබද්ධ කිරීම හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Virtual Reality (VR)", text_si:"අතථ්‍ය යථාර්ථය (VR)"}, 
+      {text_en:"Augmented Reality (AR)", text_si:"වැඩි දියුණු කළ යථාර්ථය (AR)"}, 
+      {text_en:"3D modeling", text_si:"ත්‍රිමාණ ආකෘතිකරණය"}, 
+      {text_en:"Simulation", text_si:"අනුකරණය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:87, 
+    question_en:"What is the purpose of 'subtitles' or 'closed captions' in video?", 
+    question_si:"වීඩියෝවේ 'උපසිරැසි' හෝ 'සංවෘත සිරස්තල' වල අරමුණ කුමක්ද?", 
+    options:[ 
+      {text_en:"To increase file size", text_si:"ගොනු ප්‍රමාණය වැඩි කිරීමට"}, 
+      {text_en:"To provide text for the audio component (accessibility)", text_si:"ශ්‍රව්‍ය සංරචකය සඳහා අකුරු සැපයීමට (ප්‍රවේශ්‍යතාවය)"}, 
+      {text_en:"To reduce video latency", text_si:"වීඩියෝ ප්‍රමාදය අඩු කිරීමට"}, 
+      {text_en:"To change the color palette", text_si:"වර්ණ තලය වෙනස් කිරීමට"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:88, 
+    question_en:"The color gamut refers to:", 
+    question_si:"වර්ණ ගැමුට් (color gamut) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"The maximum resolution of a display", text_si:"දර්ශනයක උපරිම විභේදනය"}, 
+      {text_en:"The range of colors that can be accurately reproduced by a device", text_si:"උපකරණයකින් නිවැරදිව ප්‍රතිනිෂ්පාදනය කළ හැකි වර්ණ පරාසය"}, 
+      {text_en:"The speed of the animation", text_si:"සජීවිකරණයේ වේගය"}, 
+      {text_en:"The time delay in streaming", text_si:"ප්‍රවාහනයේ කාල ප්‍රමාදය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:89, 
+    question_en:"What are the three components of the HSV color model?", 
+    question_si:"HSV වර්ණ ආකෘතියේ සංරචක තුන කුමක්ද?", 
+    options:[ 
+      {text_en:"Red, Green, Blue", text_si:"රතු, කොළ, නිල්"}, 
+      {text_en:"Cyan, Magenta, Yellow, Black", text_si:"සියන්, මැජෙන්ටා, කහ, කළු"}, 
+      {text_en:"Hue, Saturation, Value", text_si:"වර්ණ, සන්තෘප්තිය, අගය (Hue, Saturation, Value)"}, 
+      {text_en:"Luminance, Chroma, Signal", text_si:"දීප්තිය, වර්ණ, සංඥා"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:90, 
+    question_en:"A software that automates the transition and motion between two images is called:", 
+    question_si:"රූප දෙකක් අතර සංක්‍රමණය සහ චලනය ස්වයංක්‍රීය කරන මෘදුකාංගයක් හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Filtering", text_si:"පෙරීම"}, 
+      {text_en:"Morphing", text_si:"මෝෆින් (Morphing)"}, 
+      {text_en:"Rendering", text_si:"නිරූපණය"}, 
+      {text_en:"Rasterizing", text_si:"රාස්ටරයිසින්"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:91, 
+    question_en:"Which compression technique is typically used for video streams where the data is constantly being sent?", 
+    question_si:"දත්ත නිරන්තරයෙන් යවනු ලබන වීඩියෝ ප්‍රවාහ සඳහා සාමාන්‍යයෙන් භාවිතා කරන සම්පීඩන තාක්ෂණය කුමක්ද?", 
+    options:[ 
+      {text_en:"Lossless compression", text_si:"දත්ත-හානි-රහිත සම්පීඩනය"}, 
+      {text_en:"Temporal compression", text_si:"තාවකාලික සම්පීඩනය (Temporal compression)"}, /* Key for video streaming */
+      {text_en:"Static compression", text_si:"ස්ථිතික සම්පීඩනය"}, 
+      {text_en:"Vector encoding", text_si:"වෙක්ටර් කේතනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:92, 
+    question_en:"The process of combining audio tracks with video is called:", 
+    question_si:"ශ්‍රව්‍ය ධාවන පථ වීඩියෝ සමඟ ඒකාබද්ධ කිරීමේ ක්‍රියාවලිය හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Sampling", text_si:"නියැදීම"}, 
+      {text_en:"Multiplexing", text_si:"බහුලව භාවිතා කිරීම"}, 
+      {text_en:"Synchronization", text_si:"සමමුහුර්තකරණය (Synchronization)"}, 
+      {text_en:"Keyframing", text_si:"යතුරු රාමු කිරීම"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:93, 
+    question_en:"Which type of multimedia file typically contains instructions for generating sound, not the sound data itself?", 
+    question_si:"ශබ්ද දත්ත නොව, ශබ්දය ජනනය කිරීම සඳහා උපදෙස් සාමාන්‍යයෙන් අඩංගු වන්නේ කුමන බහුමාධ්‍ය ගොනු වර්ගයේද?", 
+    options:[ 
+      {text_en:"WAV", text_si:"WAV"}, 
+      {text_en:"MP3", text_si:"MP3"}, 
+      {text_en:"MIDI", text_si:"MIDI"}, 
+      {text_en:"AIFF", text_si:"AIFF"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:94, 
+    question_en:"In multimedia design, a consistent 'look and feel' across all pages/screens is primarily ensured by:", 
+    question_si:"බහුමාධ්‍ය නිර්මාණයේදී, සියලුම පිටු/තිර හරහා ස්ථාවර 'පෙනුම සහ හැඟීම' ප්‍රධාන වශයෙන් සහතික කරන්නේ:", 
+    options:[ 
+      {text_en:"Large file sizes", text_si:"විශාල ගොනු ප්‍රමාණයන්"}, 
+      {text_en:"Consistent navigation and style guide", text_si:"ස්ථාවර සංචාලනය සහ මෝස්තර මාර්ගෝපදේශය"}, 
+      {text_en:"High resolution", text_si:"ඉහළ විභේදනය"}, 
+      {text_en:"Lossy compression", text_si:"දත්ත-හානිකර සම්පීඩනය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:95, 
+    question_en:"What is a common application of Augmented Reality (AR) in the retail industry?", 
+    question_si:"සිල්ලර කර්මාන්තයේ වැඩි දියුණු කළ යථාර්ථය (AR) හි පොදු යෙදුමක් කුමක්ද?", 
+    options:[ 
+      {text_en:"Writing product descriptions", text_si:"නිෂ්පාදන විස්තර ලිවීම"}, 
+      {text_en:"Allowing customers to 'try on' clothes virtually", text_si:"පාරිභෝගිකයින්ට ඇඳුම් අතථ්‍යව 'ඇඳීමට' ඉඩ දීම"}, 
+      {text_en:"Printing sales reports", text_si:"විකුණුම් වාර්තා මුද්‍රණය කිරීම"}, 
+      {text_en:"Managing store security cameras", text_si:"ගබඩා ආරක්ෂක කැමරා කළමනාකරණය කිරීම"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:96, 
+    question_en:"In computer graphics, a 'polygon' is the fundamental building block of a:", 
+    question_si:"පරිගණක චිත්‍රකවල, 'බහුඅස්‍රයක්' (polygon) යනු කුමක්දෙහි මූලික ගොඩනැඟිලි ඒකකයද?", 
+    options:[ 
+      {text_en:"2D Raster image", text_si:"2D රාස්ටර් රූපය"}, 
+      {text_en:"Bitmap file", text_si:"බිට්මැප් ගොනුව"}, 
+      {text_en:"3D Model geometry", text_si:"ත්‍රිමාණ ආකෘති ජ්‍යාමිතිය"}, 
+      {text_en:"Text document", text_si:"අකුරු ලේඛනය"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:97, 
+    question_en:"What is 'bit rate' often used to measure in a video stream?", 
+    question_si:"වීඩියෝ ප්‍රවාහයක 'බිට් අනුපාතය' බොහෝ විට මැනීමට භාවිතා කරන්නේ කුමක්ද?", 
+    options:[ 
+      {text_en:"The maximum frame size", text_si:"උපරිම රාමු ප්‍රමාණය"}, 
+      {text_en:"The quality level and required bandwidth", text_si:"තත්ත්ව මට්ටම සහ අවශ්‍ය කලාප පළල"}, 
+      {text_en:"The number of characters per second", text_si:"තත්පරයට අක්ෂර ගණන"}, 
+      {text_en:"The display color temperature", text_si:"දර්ශන වර්ණ උෂ්ණත්වය"} 
+    ], 
+    correctAnswer:1 
+  },
+  { 
+    id:98, 
+    question_en:"The concept where a user navigates between different interconnected media elements is generally termed:", 
+    question_si:"පරිශීලකයෙකු අන්තර් සම්බන්ධිත විවිධ මාධ්‍ය මූලද්‍රව්‍ය අතර ගමන් කරන සංකල්පය සාමාන්‍යයෙන් හඳුන්වන්නේ:", 
+    options:[ 
+      {text_en:"Linear flow", text_si:"රේඛීය ප්‍රවාහය"}, 
+      {text_en:"Monochromatic display", text_si:"ඒකවර්ණ දර්ශනය"}, 
+      {text_en:"Hypermedia/Hyperlinking", text_si:"අධිමාධ්‍ය/අධි සබැඳි කිරීම"}, 
+      {text_en:"Analog signal", text_si:"ඇනලොග් සංඥා"} 
+    ], 
+    correctAnswer:2 
+  },
+  { 
+    id:99, 
+    question_en:"Which image format is specifically designed for high-quality, professional photography and supports millions of colors and rich metadata?", 
+    question_si:"උසස් තත්ත්වයේ, වෘත්තීය ඡායාරූපකරණය සඳහා විශේෂයෙන් නිර්මාණය කර ඇති රූප ආකෘතිය කුමක්ද?", 
+    options:[ 
+      {text_en:"RAW/TIFF", text_si:"RAW/TIFF"}, 
+      {text_en:"GIF", text_si:"GIF"}, 
+      {text_en:"BMP", text_si:"BMP"}, 
+      {text_en:"ICO", text_si:"ICO"} 
+    ], 
+    correctAnswer:0 
+  },
+  { 
+    id:100, 
+    question_en:"The term 'voiceover' in video production refers to:", 
+    question_si:"වීඩියෝ නිෂ්පාදනයේදී 'හඬ කැවීම්' (voiceover) යන්නෙන් අදහස් වන්නේ:", 
+    options:[ 
+      {text_en:"The natural sound recorded on set", text_si:"දර්ශන තලයේදී පටිගත කරන ලද ස්වභාවික ශබ්දය"}, 
+      {text_en:"Narration recorded separately and added later", text_si:"වෙනම පටිගත කර පසුව එකතු කරන ලද විස්තරය"}, 
+      {text_en:"The background music track", text_si:"පසුබිම් සංගීත ධාවන පථය"}, 
+      {text_en:"The sound of the characters speaking", text_si:"චරිත කතා කරන ශබ්දය"} 
+    ], 
+    correctAnswer:1 
+  }
+];
+// --- Corrected 100 Placeholder Questions End ---
+
+/* ---------- App logic (render, evaluate, export, reset) ---------- */
+let questionsArray = [];
+let currentIndex = 0;
+let answeredCount = 0;
+let score = 0;
+let lang = 'en';
+
+const qArea = document.getElementById('question-area');
+const progressText = document.getElementById('progress-text');
+const progressFill = document.getElementById('progress-fill');
+const scoreText = document.getElementById('score-text');
+const prevBtn = document.getElementById('prev-btn');
+const nextBtn = document.getElementById('next-btn');
+const langToggle = document.getElementById('lang-toggle');
+const nameInput = document.getElementById('user-name');
+const printBtn = document.getElementById('print-btn');
+const exportBtn = document.getElementById('export-btn');
+const resetBtn = document.getElementById('reset-btn');
+const colorSlider = document.getElementById('color-slider');
+const finalScreen = document.getElementById('final-screen');
+const finalScoreBig = document.getElementById('final-score-big');
+const finalEmoji = document.getElementById('final-emoji');
+const finalMsg = document.getElementById('final-msg');
+
+function normalizeQuestions(arr){
+  arr.forEach(q => {
+    q.correctAnswer = Number(q.correctAnswer);
+    q._answered = q._answered || false;
+    q._userAnswer = (typeof q._userAnswer === 'number') ? q._userAnswer : null;
+  });
+  return arr;
+}
+
+function updateProgressUI(){
+  answeredCount = questionsArray.reduce((s,q)=> s + (q._answered?1:0), 0);
+  score = questionsArray.reduce((s,q)=> s + ((q._answered && q._userAnswer === q.correctAnswer) ? 1 : 0), 0);
+  progressText.textContent = `${answeredCount} / ${questionsArray.length} answered`;
+  const pct = questionsArray.length ? Math.round((answeredCount / questionsArray.length) * 100) : 0;
+  progressFill.style.width = `${pct}%`;
+  scoreText.textContent = `${score} / ${questionsArray.length}`;
+  
+  if (answeredCount === questionsArray.length) {
+    showFinal();
+  } else {
+    finalScreen.style.display = 'none';
+  }
+}
+
+function makeOptionEl(qIndex, optIndex, opt){
+  const li = document.createElement('li');
+  li.tabIndex = 0;
+  
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = `opt-${qIndex}`;
+  radio.value = optIndex;
+  radio.id = `opt-${qIndex}-${optIndex}`;
+  radio.checked = (questionsArray[qIndex]._userAnswer === optIndex);
+  radio.disabled = !!questionsArray[qIndex]._answered;
+
+  const label = document.createElement('label');
+  label.htmlFor = radio.id;
+  label.textContent = (lang === 'si' && opt.text_si) ? opt.text_si : opt.text_en;
+
+  li.appendChild(radio);
+  li.appendChild(label);
+
+  li.addEventListener('click', () => {
+    if (questionsArray[qIndex]._answered) return;
+    evaluate(qIndex, optIndex);
+  });
+  li.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { 
+      e.preventDefault(); 
+      if (!questionsArray[qIndex]._answered) evaluate(qIndex, optIndex); 
+    }
+  });
+
+  return li;
+}
+
+function renderQuestion(qIndex){
+  const q = questionsArray[qIndex];
+  const card = document.createElement('div');
+  card.className = 'qrow';
+  card.dataset.index = qIndex;
+
+  const title = document.createElement('div');
+  title.className = 'qtitle';
+  title.textContent = `${qIndex+1}. ${ (lang==='si' && q.question_si) ? q.question_si : q.question_en }`;
+  card.appendChild(title);
+
+  const ul = document.createElement('ul');
+  ul.className = 'opts';
+  q.options.forEach((opt,i) => {
+    const li = makeOptionEl(qIndex, i, opt);
+    ul.appendChild(li);
+  });
+  card.appendChild(ul);
+
+  const fb = document.createElement('div');
+  fb.className = 'feedback';
+  if (q._answered){
+    // Re-render feedback and styling
+    const isCorrect = q._userAnswer === q.correctAnswer;
+    const correctText = (lang==='si' && q.options[q.correctAnswer] && q.options[q.correctAnswer].text_si) ? q.options[q.correctAnswer].text_si : (q.options[q.correctAnswer] ? q.options[q.correctAnswer].text_en : '');
+
+    if (isCorrect){
+      fb.classList.add('fb-right');
+      fb.textContent = (lang==='si') ? 'නිවැරදිය — හොඳයි!' : 'Correct — well done!';
+      ul.children[q.correctAnswer].classList.add('choice-correct');
+    } else {
+      fb.classList.add('fb-wrong');
+      fb.innerHTML = (lang==='si') ? `වැරදිය — නිවැරදි පිළිතුර: <strong>${correctText}</strong>` : `Incorrect — correct answer: <strong>${correctText}</strong>`;
+      ul.children[q._userAnswer].classList.add('choice-wrong');
+      ul.children[q.correctAnswer].classList.add('choice-correct');
+    }
+    fb.style.display = 'block';
+  } else {
+    fb.style.display = 'none';
+  }
+  card.appendChild(fb);
+  return card;
+}
+
+function renderAll(){
+  qArea.innerHTML = ''; // Clear existing content (including any loading message)
+  questionsArray.forEach((_, idx) => {
+    const el = renderQuestion(idx);
+    qArea.appendChild(el);
+  });
+  // If the index is out of bounds (e.g., after reset), set it to 0
+  if (currentIndex >= questionsArray.length) {
+    currentIndex = 0;
+  }
+  scrollToIndex(currentIndex);
+  updateProgressUI();
+}
+
+// --- 2. Auto-Scroll Logic in Evaluate ---
+function evaluate(qIndex, selectedIndex){
+  const q = questionsArray[qIndex];
+  if (!q || q._answered) return;
+  q._answered = true;
+  q._userAnswer = selectedIndex;
+
+  // Re-render the specific card to apply styling and show feedback
+  const oldCard = qArea.querySelector(`.qrow[data-index="${qIndex}"]`);
+  const newCard = renderQuestion(qIndex);
+  if (oldCard) {
+    oldCard.replaceWith(newCard);
+  } else {
+    // Should not happen, but for robustness: re-render all
+    renderAll();
+  }
+
+  updateProgressUI();
+  
+  // Auto-scroll to the next question if available
+  if (qIndex < questionsArray.length - 1) {
+    currentIndex = qIndex + 1;
+    scrollToIndex(currentIndex);
+  }
+}
+
+/* navigation */
+function scrollToIndex(i){
+  const el = qArea.querySelector(`.qrow[data-index="${i}"]`);
+  if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+prevBtn.addEventListener('click', () => { currentIndex = Math.max(0, currentIndex - 1); scrollToIndex(currentIndex); });
+nextBtn.addEventListener('click', () => { currentIndex = Math.min(questionsArray.length - 1, currentIndex + 1); scrollToIndex(currentIndex); });
+
+/* language toggle */
+langToggle.addEventListener('click', () => {
+  lang = (lang === 'en') ? 'si' : 'en';
+  langToggle.textContent = (lang === 'en') ? 'සිංහල' : 'English';
+  renderAll();
+});
+
+/* color slider */
+colorSlider.addEventListener('input', (e) => {
+  const h = e.target.value;
+  document.documentElement.style.setProperty('--primary-h', h);
+});
+
+// --- 3. Reset Button Functionality ---
+function resetQuiz(){
+  if (!confirm((lang === 'si') ? 'සියලු පිළිතුරු සහ ලකුණු මකා දමා ප්‍රශ්නාවලිය නැවත ආරම්භ කිරීමට ඔබට අවශ්‍යද?' : 'Are you sure you want to reset the quiz? All answers and score will be cleared.')) {
+    return;
+  }
+
+  questionsArray.forEach(q => {
+    q._answered = false;
+    q._userAnswer = null;
+  });
+  currentIndex = 0;
+  renderAll();
+}
+resetBtn.addEventListener('click', resetQuiz);
+
+/* print/save/export */
+printBtn.addEventListener('click', () => window.print());
+
+exportBtn.addEventListener('click', async () => {
+  if (typeof html2pdf === 'undefined') {
+    alert("Error: html2pdf library not loaded. Check your internet connection or browser settings.");
+    return;
+  }
+  exportBtn.disabled = true; exportBtn.textContent = (lang==='si')?'සූදානම් වෙමින්...':'Preparing...';
+  // build printable
+  const container = document.createElement('div');
+  container.style.padding = '18px'; container.style.background = '#fff'; container.style.color = '#111'; container.style.width = '800px'; container.style.boxSizing = 'border-box'; container.style.fontFamily = 'Arial, Helvetica, sans-serif';
+  const h = document.createElement('h2'); h.textContent = (lang==='si')?'බහුමාධ්‍ය ප්‍රශ්නාවලිය — අපනයනය':'Multimedia Quiz — Export'; container.appendChild(h);
+  const meta = document.createElement('div'); meta.textContent = (lang==='si')?`නම: ${nameInput.value||''} | ලකුණු: ${score} / ${questionsArray.length} | අපනයනය කළේ: ${new Date().toLocaleString()}`:`Name: ${nameInput.value||''} | Score: ${score} / ${questionsArray.length} | Exported: ${new Date().toLocaleString()}`; meta.style.marginBottom='12px'; container.appendChild(meta);
+  container.appendChild(document.createElement('hr'));
+  questionsArray.forEach((q, idx) => {
+    const qWrap = document.createElement('div'); qWrap.style.marginBottom='12px';
+    const qTitle = document.createElement('div'); qTitle.style.fontWeight='700'; qTitle.style.marginBottom='6px'; qTitle.textContent = `${idx+1}. ${ (lang==='si' && q.question_si) ? q.question_si : q.question_en }`; qWrap.appendChild(qTitle);
+    const ul = document.createElement('ul'); ul.style.margin='0 0 6px 18px';
+    q.options.forEach((opt,i) => {
+      const li = document.createElement('li'); li.style.marginBottom='4px';
+      const txt = (lang==='si' && opt.text_si) ? opt.text_si : opt.text_en;
+      li.textContent = `${String.fromCharCode(65+i)}. ${txt}`;
+      if (i === q.correctAnswer) li.style.fontWeight='700';
+      if (typeof q._userAnswer === 'number' && q._userAnswer === i){ li.style.background = '#ffd'; li.style.display='inline-block'; li.style.padding='2px 6px'; }
+      ul.appendChild(li);
+    });
+    qWrap.appendChild(ul);
+    const summary = document.createElement('div'); const ua = (typeof q._userAnswer === 'number') ? String.fromCharCode(65 + q._userAnswer) : (lang==='si')?'— (පිළිතුරු නැත)':'— (Not Answered)'; const ca = (typeof q.correctAnswer === 'number') ? String.fromCharCode(65 + q.correctAnswer) : '—';
+    summary.textContent = (lang==='si')?`ඔබේ පිළිතුර: ${ua}    |    නිවැරදි: ${ca}`:`Your answer: ${ua}    |    Correct: ${ca}`; summary.style.fontSize='0.9rem'; qWrap.appendChild(summary);
+    container.appendChild(qWrap);
+  });
+  try {
+    await html2pdf().set({margin:10, filename:`multimedia_quiz_${(nameInput.value||'anon').replace(/\s+/g,'_')}.pdf`, image:{type:'jpeg',quality:0.95}, html2canvas:{scale:1.4, useCORS:true}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(container).save();
+  } catch(err){ alert((lang==='si')?`අපනයනය අසාර්ථක විය: ${(err && err.message ? err.message : 'නොදන්නා')}`:`Export failed: ${(err && err.message ? err.message : 'unknown')}`); }
+  exportBtn.disabled = false; exportBtn.textContent = 'Export PDF';
+});
+
+/* final screen */
+function showFinal(){
+  const pct = Math.round((score/questionsArray.length)*100);
+  finalScreen.style.display = 'block';
+  finalScoreBig.textContent = `${score} / ${questionsArray.length}`;
+  let emoji='🎉', msg='Excellent!';
+  if (pct >= 90){ emoji='👑'; msg = (lang==='si') ? 'අපූරු! ඔබ හොඳම ප්‍රතිපලය ලබා ගත්තා!' : 'Outstanding — fantastic job!'; }
+  else if (pct >= 70){ emoji='👍'; msg = (lang==='si') ? 'හොඳ වැඩක් — ඔබට සුභ පැතුම්!' : 'Great work — well done!'; }
+  else if (pct >= 50){ emoji='🙂'; msg = (lang==='si') ? 'පහසුයි — ඔයාට තවත් පුහුණුවක් අවශ්‍යයි' : 'Not bad — some room to improve.'; }
+  else { emoji='📚'; msg = (lang==='si') ? 'තවත් පුහුණුව අවශ්‍යයි — නැවත උත්සාහ කරගන්න' : 'Needs improvement — keep practicing.'; }
+  finalEmoji.textContent = emoji;
+  finalMsg.textContent = msg;
+  finalScreen.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+// --- 4. Pet and Extinct Animal Emojis ---
+const petAnimals = ['🐶', '🐱', '🦜', '🐠', '🐇', '🐹'];
+const extinctAnimals = ['🦖', '🦕', '🦣', '🦤', '🕊️']; // Dodo, Passenger Pigeon
+const emojis = [...petAnimals, ...extinctAnimals];
+const emojiOverlay = document.getElementById('emoji-overlay');
+
+function createRandomEmoji() {
+  const emoji = document.createElement('span');
+  emoji.className = 'emoji';
+  emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  
+  const size = Math.random() * 20 + 20; // 20px to 40px
+  emoji.style.fontSize = `${size}px`;
+  emoji.style.left = `${Math.random() * 100}vw`;
+  emoji.style.top = `${Math.random() * 100}vh`;
+  emoji.style.transform = `scale(0)`;
+
+  emojiOverlay.appendChild(emoji);
+
+  // Animate: Pop in, stay, fade out
+  setTimeout(() => {
+    emoji.style.transition = 'transform 0.5s cubic-bezier(0.2, 0.8, 0.5, 1.2), opacity 0.5s';
+    emoji.style.transform = 'scale(1)';
+    emoji.style.opacity = '1';
+  }, 10); 
+
+  setTimeout(() => {
+    emoji.style.transition = 'opacity 1s ease-out, transform 0.5s ease-in';
+    emoji.style.opacity = '0';
+    emoji.style.transform = `scale(0.5) rotate(${Math.random() * 360}deg)`; // Spin/shrink effect
+  }, 3000 + Math.random() * 2000); // Appear for 3-5 seconds
+
+  setTimeout(() => {
+    emoji.remove();
+  }, 6000);
+}
+
+// Start generating emojis
+setInterval(createRandomEmoji, 800 + Math.random() * 500); // New emoji every 0.8 to 1.3 seconds
+
+/* ---------- Init: load questions and render ---------- */
+(function init(){
+  questionsArray = normalizeQuestions(questions);
+  renderAll();
+})();
+</script>
+</body>
+</html>
